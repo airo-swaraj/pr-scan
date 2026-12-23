@@ -10,8 +10,8 @@ insecure: **do not install its dependencies or deploy its Terraform**.
 
 - `scan-fixtures/requirements.txt` pins vulnerable Python packages for SCA.
 - `scan-fixtures/terraform/` exposes SSH, RDP, MySQL, and PostgreSQL to the
-  internet, configures public S3 access, and creates an unencrypted EBS volume
-  for IaC scanning.
+  internet, configures public S3 access, and defines an unencrypted EBS volume
+  and a publicly accessible, unencrypted database for IaC scanning.
 
 Open a pull request containing these fixtures against a base branch without
 them to test new-finding reports. Actual findings depend on the enabled scan

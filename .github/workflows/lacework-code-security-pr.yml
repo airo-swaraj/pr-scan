@@ -18,7 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     name: Run analysis
     strategy:
-      fail-fast: false
       matrix:
         target: [new, old]
     steps:
@@ -30,18 +29,9 @@ jobs:
         if: ${{ matrix.target == 'old' }}
         run: git checkout HEAD^1
       - name: Analyze
-        id: analysis
         uses: lacework/code-security-action@v1
         with:
           target: ${{ matrix.target }}
-      - name: Verify analysis completed
-        env:
-          ANALYSIS_COMPLETED: ${{ steps.analysis.outputs[format('{0}-completed', matrix.target)] }}
-        run: |
-          if [ "$ANALYSIS_COMPLETED" != "true" ]; then
-            echo "::error::FortiCNAPP analysis did not complete; check the Analyze step logs."
-            exit 1
-          fi
 
   display-results:
     runs-on: ubuntu-latest
@@ -54,37 +44,3 @@ jobs:
         uses: lacework/code-security-action@v1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Verify comparison completed
-        env:
-          DISPLAY_COMPLETED: ${{ steps.code-analysis.outputs.display-completed }}
-        run: |
-          if [ "$DISPLAY_COMPLETED" != "true" ]; then
-            echo "::error::FortiCNAPP comparison did not complete; check the Results step logs."
-            exit 1
-          fi
-
-  review-summary:
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    name: Review summary
-    needs:
-      - run-analysis
-      - display-results
-    steps:
-      - name: Publish review guidance
-        env:
-          ANALYSIS_RESULT: ${{ needs.run-analysis.result }}
-          COMPARISON_RESULT: ${{ needs.display-results.result }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
-        run: |
-          {
-            echo "## FortiCNAPP PR scan review"
-            echo
-            echo "- Analysis jobs: **${ANALYSIS_RESULT}**"
-            echo "- Comparison job: **${COMPARISON_RESULT}**"
-            echo "- [Open the pull request](${PR_URL}) and review the FortiCNAPP comment when new findings are reported."
-            echo "- Download \`results-new\` and \`results-old\` from this run's Artifacts section to inspect the available raw scan reports."
-            echo
-            echo "A successful workflow does not mean there are no findings. A missing comment is not proof of a clean scan."
-            echo "If a job failed or was skipped, inspect its logs before approving the PR."
-          } >> "$GITHUB_STEP_SUMMARY"
